@@ -49,14 +49,20 @@ The two optional appliances can be any consumer in the house, they are attached 
 
 The bubbles/icons can be configured to have an entity when clicked, but the numbers are calculated from the flows. You can show an extra entity text/value on the top part of the bubble.
 
+The card can also aggregate a second battery into the existing battery bubble. Add the optional `battery2_*` sensors listed below if you have a second battery/inverter to include in the totals.
+
 There are 7 main flows and 2 appliance flows.  The main flows are:
 * generation_to_grid_entity
 * generation_to_battery_entity
+* generation_to_battery2_entity
 * generation_to_house_entity
 * grid_to_battery_entity
+* grid_to_battery2_entity
 * grid_to_house_entity
 * battery_to_grid_entity
 * battery_to_house_entity
+* battery2_to_grid_entity
+* battery2_to_house_entity
 
 You need at least one, the placement of the main bubbles is fixed for now. Some will substract the value from one bubble and will add value to another bubble. For example:
 
@@ -68,6 +74,7 @@ The clickable entities can be configured through these entities but are optional
 * grid_entity
 * generation_entity (solar/wind ...)
 * battery_entity
+* battery2_entity
 * house_entity
 
 
@@ -78,6 +85,7 @@ This card started based on the card from [bessarabov animated consumption card](
 On top of the flows and clickable entity every bubble can have an extra value on top. To define those you need to add a sensor to any of theses entities:
 
 * battery_extra_entity
+* battery2_extra_entity
 * house_extra_entity
 * generation_extra_entity
 * grid_extra_entity
@@ -124,11 +132,15 @@ grid_to_house_entity: sensor.grid_consumption
 grid_to_battery_entity: sensor.grid_battery_charge
 generation_to_grid_entity: sensor.grid_feed_in
 generation_to_battery_entity: sensor.battery_charging
+generation_to_battery2_entity: sensor.battery2_charging
 generation_to_house_entity: sensor.solar_consumption
 battery_to_house_entity: sensor.battery_consumption
+battery2_to_house_entity: sensor.battery2_consumption
 battery_to_grid_entity: sensor.battery_to_grid
+battery2_to_grid_entity: sensor.battery2_to_grid
 # extra values to show as text above icons
 battery_extra_entity: sensor.battery_charge
+battery2_extra_entity: sensor.battery2_charge
 house_extra_entity: sensor.current_temperature
 generation_extra_entity: sensor.percent_cloud_coverage
 grid_extra_entity: sensor.monthly_feed_in
@@ -142,6 +154,7 @@ grid_entity: sensor.grid_consumption
 house_entity: sensor.house_consumption
 generation_entity: sensor.solar_yield
 battery_entity: sensor.battery_consumption
+battery2_entity: sensor.battery2_consumption
 ```
 If you define an extra entity for the battery bubble with the state of charge then the icon will be dynamically replaced with the value of that entity and will override the icon definition above.
 

@@ -26,8 +26,13 @@ export class HtmlResizeForPowerCard {
       const selectorElement = <HTMLElement>(
         teslaCardElement.querySelector(selector)
       );
-      if (selectorElement !== null)
+      if (selectorElement === null) return;
+
+      if (styleAttribute === 'd' || styleAttribute === 'viewBox') {
+        selectorElement.setAttribute(styleAttribute, attributeValue);
+      } else {
         selectorElement.style[styleAttribute] = attributeValue;
+      }
     };
 
     teslaCardElement.style.padding = teslaCard.dimensions.padding + 'px';
@@ -36,11 +41,11 @@ export class HtmlResizeForPowerCard {
     let topRowHeight = teslaCard.dimensions.bubbleHeight;
     let bottomRowHeight = teslaCard.dimensions.bubbleHeight;
 
-    if (!(teslaCard.config.appliance1_consumption_entity || teslaCard.config.generation_to_battery_entity || teslaCard.config.generation_to_grid_entity || teslaCard.config.generation_to_house_entity)) {
+    if (!(teslaCard.config.appliance1_consumption_entity || teslaCard.config.generation_to_battery_entity || teslaCard.config.generation_to_battery2_entity || teslaCard.config.generation_to_grid_entity || teslaCard.config.generation_to_house_entity)) {
       topRowHeight = 0;
     }
 
-    if (!(teslaCard.config.appliance2_consumption_entity || teslaCard.config.battery_to_house_entity || teslaCard.config.battery_to_house_entity || teslaCard.config.battery_to_house_entity)) {
+    if (!(teslaCard.config.appliance2_consumption_entity || teslaCard.config.battery_to_house_entity || teslaCard.config.battery_to_grid_entity || teslaCard.config.battery2_to_house_entity || teslaCard.config.battery2_to_grid_entity)) {
       bottomRowHeight = 0;
     }
 
@@ -185,7 +190,45 @@ export class HtmlResizeForPowerCard {
         teslaCard.dimensions.straightLineLength
     );
     changeSelectorStyle(
+      '#grid_to_battery2_entity_line',
+      'd',
+      'M' + teslaCard.dimensions.straightLineOrigin + ',' +
+        half +
+        ' C' +
+        half +
+        ',' +
+        half +
+        ' ' +
+        half +
+        ',' +
+        half +
+        ' ' +
+        half +
+        ',' +
+        teslaCard.dimensions.straightLineLength
+    );
+    changeSelectorStyle(
       '#battery_to_house_entity_line',
+      'd',
+      'M' +
+        half +
+        ',' +
+        half * 2 +
+        ' C' +
+        half +
+        ',' +
+        half +
+        ' ' +
+        half +
+        ',' +
+        half +
+        ' ' +
+        half * 2 +
+        ',' +
+        half
+    );
+    changeSelectorStyle(
+      '#battery2_to_house_entity_line',
       'd',
       'M' +
         half +
@@ -219,6 +262,40 @@ export class HtmlResizeForPowerCard {
         half +
         ',' +
         half * 2
+    );
+    changeSelectorStyle(
+      '#generation_to_battery2_entity_line',
+      'd',
+      'M' +
+        half +
+        ',0 C' +
+        half +
+        ',0 ' +
+        half +
+        ',' +
+        half * 2 +
+        ' ' +
+        half +
+        ',' +
+        half * 2
+    );
+    changeSelectorStyle(
+      '#battery2_to_grid_entity_line',
+      'd',
+      'M' +
+        half +
+        ',' +
+        half * 2 +
+        ' C' +
+        half +
+        ',' +
+        half +
+        ' ' +
+        half +
+        ',' +
+        half +
+        ' 0,' +
+        half
     );
 
     // appliances
@@ -257,5 +334,3 @@ export class HtmlResizeForPowerCard {
     return teslaCard.dimensions.width;
   }
 }
-
-

@@ -31,23 +31,29 @@ export interface TeslaStyleSolarPowerCardConfig extends LovelaceCardConfig {
 
   house_entity?: string;
   battery_entity?: string;
+  battery2_entity?: string;
   generation_entity?: string;
   grid_entity?: string;
 
   grid_to_house_entity?: string;
   grid_to_battery_entity?: string;
+  grid_to_battery2_entity?: string;
 
   generation_to_grid_entity?: string;
   generation_to_battery_entity?: string;
+  generation_to_battery2_entity?: string;
   generation_to_house_entity?: string;
 
   battery_to_house_entity?: string;
   battery_to_grid_entity?: string;
+  battery2_to_house_entity?: string;
+  battery2_to_grid_entity?: string;
 
   grid_extra_entity?: string;
   generation_extra_entity?: string;
   house_extra_entity?: string;
   battery_extra_entity?: string;
+  battery2_extra_entity?: string;
 
   appliance1_consumption_entity?: string;
   appliance1_extra_entity?: string;

@@ -178,11 +178,11 @@ export class TeslaStyleSolarPowerCard extends LitElement {
     let topRowHeight = this.dimensions.bubbleHeight;
     let bottomRowHeight = this.dimensions.bubbleHeight;
 
-    if (!(this.config.appliance1_consumption_entity || this.config.generation_to_battery_entity || this.config.generation_to_grid_entity || this.config.generation_to_house_entity)) {
+    if (!(this.config.appliance1_consumption_entity || this.config.generation_to_battery_entity || this.config.generation_to_battery2_entity || this.config.generation_to_grid_entity || this.config.generation_to_house_entity)) {
       topRowHeight = 0;
     }
 
-    if (!(this.config.appliance2_consumption_entity || this.config.battery_to_house_entity || this.config.battery_to_house_entity || this.config.battery_to_house_entity)) {
+    if (!(this.config.appliance2_consumption_entity || this.config.battery_to_house_entity || this.config.battery_to_grid_entity || this.config.battery2_to_house_entity || this.config.battery2_to_grid_entity)) {
       bottomRowHeight = 0;
     }
 
@@ -203,6 +203,103 @@ export class TeslaStyleSolarPowerCard extends LitElement {
         </div>
       </ha-card>
     `;
+  }
+
+  private getGenerationBubbleEntities(): Array<string> {
+    return ['generation_to_grid_entity', 'generation_to_house_entity', 'generation_to_battery_entity', 'generation_to_battery2_entity'];
+  }
+
+  private getGridBubbleEntities(): Array<string> {
+    return ['-generation_to_grid_entity', 'grid_to_house_entity', '-battery_to_grid_entity', '-battery2_to_grid_entity', 'grid_to_battery_entity', 'grid_to_battery2_entity'];
+  }
+
+  private getHouseBubbleEntities(): Array<string> {
+    if (this.config.house_without_appliances_values) {
+      return [
+        'generation_to_house_entity',
+        'grid_to_house_entity',
+        'battery_to_house_entity',
+        'battery2_to_house_entity',
+        '-appliance1_consumption_entity',
+        '-appliance2_consumption_entity',
+      ];
+    }
+
+    return ['generation_to_house_entity', 'grid_to_house_entity', 'battery_to_house_entity', 'battery2_to_house_entity'];
+  }
+
+  private getBatteryBubbleEntities(): Array<string> {
+    return [
+      'generation_to_battery_entity',
+      'generation_to_battery2_entity',
+      'grid_to_battery_entity',
+      'grid_to_battery2_entity',
+      '-battery_to_house_entity',
+      '-battery_to_grid_entity',
+      '-battery2_to_house_entity',
+      '-battery2_to_grid_entity',
+    ];
+  }
+
+  private getBatteryExtraSensor(entitySlot: string): SensorElement | undefined {
+    const extraEntity = this.solarCardElements.get(entitySlot);
+
+    if (extraEntity == null || typeof extraEntity.value === 'undefined') return undefined;
+
+    return extraEntity;
+  }
+
+  private getBatteryLevelForIcon(extraEntity?: SensorElement): number | undefined {
+    if (extraEntity?.unitOfMeasurement !== '%') return undefined;
+
+    const batteryLevel = Number(extraEntity.value);
+
+    if (Number.isNaN(batteryLevel)) return undefined;
+
+    return batteryLevel;
+  }
+
+  private setCombinedBatteryExtraValue(bubbleData: BubbleData): void {
+    const primaryExtra = this.getBatteryExtraSensor('battery_extra_entity');
+    const secondaryExtra = this.getBatteryExtraSensor('battery2_extra_entity');
+
+    if (primaryExtra == null && secondaryExtra == null) return;
+
+    if (primaryExtra == null && secondaryExtra != null) {
+      bubbleData.extraValue = secondaryExtra.value.toString();
+      bubbleData.extraUnitOfMeasurement = secondaryExtra.unitOfMeasurement;
+      bubbleData.batteryLevelForIcon = this.getBatteryLevelForIcon(secondaryExtra);
+      return;
+    }
+
+    if (primaryExtra != null && secondaryExtra == null) {
+      bubbleData.batteryLevelForIcon = this.getBatteryLevelForIcon(primaryExtra);
+      return;
+    }
+
+    if (primaryExtra == null || secondaryExtra == null) return;
+
+    if (primaryExtra.unitOfMeasurement === secondaryExtra.unitOfMeasurement) {
+      bubbleData.extraValue = primaryExtra.value + '/' + secondaryExtra.value;
+      bubbleData.extraUnitOfMeasurement = primaryExtra.unitOfMeasurement;
+
+      const primaryLevel = this.getBatteryLevelForIcon(primaryExtra);
+      const secondaryLevel = this.getBatteryLevelForIcon(secondaryExtra);
+
+      if (primaryLevel !== undefined && secondaryLevel !== undefined) {
+        bubbleData.batteryLevelForIcon = (primaryLevel + secondaryLevel) / 2;
+      }
+      return;
+    }
+
+    bubbleData.extraValue =
+      primaryExtra.value +
+      (primaryExtra.unitOfMeasurement ?? '') +
+      ' | ' +
+      secondaryExtra.value +
+      (secondaryExtra.unitOfMeasurement ?? '');
+    bubbleData.extraUnitOfMeasurement = '';
+    bubbleData.batteryLevelForIcon = this.getBatteryLevelForIcon(primaryExtra);
   }
 
   private writePowerLines(extraStyles: string): TemplateResult {
@@ -298,7 +395,44 @@ export class TeslaStyleSolarPowerCard extends LitElement {
           half * 2
       )}
       ${this.htmlWriter.writeCircleAndLine(
+        'grid_to_battery2_entity',
+        'M0,' +
+          (half + gap) +
+          ' ' +
+          'C' +
+          (half - gap) +
+          ',' +
+          (half + gap) +
+          ' ' +
+          (half - gap) +
+          ',' +
+          (half + gap) +
+          ' ' +
+          (half - gap) +
+          ',' +
+          half * 2
+      )}
+      ${this.htmlWriter.writeCircleAndLine(
         'battery_to_grid_entity',
+        'M' +
+          (half - gap) +
+          ',' +
+          half * 2 +
+          ' ' +
+          'C' +
+          (half - gap) +
+          ',' +
+          (half + gap) +
+          ' ' +
+          (half - gap) +
+          ',' +
+          (half + gap) +
+          ' ' +
+          '0,' +
+          (half + gap)
+      )}
+      ${this.htmlWriter.writeCircleAndLine(
+        'battery2_to_grid_entity',
         'M' +
           (half - gap) +
           ',' +
@@ -334,7 +468,44 @@ export class TeslaStyleSolarPowerCard extends LitElement {
           this.dimensions.straightLineLength
       )}
       ${this.htmlWriter.writeCircleAndLine(
+        'generation_to_battery2_entity',
+        'M' +
+          half +
+          ',' + 
+          this.dimensions.straightLineOrigin +
+          ' C' +
+          half +
+          ',' + this.dimensions.straightLineOrigin + ' ' +
+          half +
+          ',' +
+          this.dimensions.straightLineLength +
+          ' ' +
+          half +
+          ',' +
+          this.dimensions.straightLineLength
+      )}
+      ${this.htmlWriter.writeCircleAndLine(
         'battery_to_house_entity',
+        'M' +
+          (half + gap) +
+          ',' +
+          half * 2 +
+          ' ' +
+          'C' +
+          (half + gap) +
+          ',' +
+          (half + gap) +
+          ' ' +
+          (half + gap) +
+          ',' +
+          (half + gap) +
+          ' ' +
+          half * 2 +
+          ',' +
+          (half + gap)
+      )}
+      ${this.htmlWriter.writeCircleAndLine(
+        'battery2_to_house_entity',
         'M' +
           (half + gap) +
           ',' +
@@ -359,10 +530,8 @@ export class TeslaStyleSolarPowerCard extends LitElement {
   }
 
   private writeGenerationIconBubble(extraStyles: string): TemplateResult {
-    const generationEntities = ['generation_to_grid_entity', 'generation_to_house_entity', 'generation_to_battery_entity'];
-
     const bubbleData:BubbleData = this.calculateIconBubbleData(
-      generationEntities,
+      this.getGenerationBubbleEntities(),
       'generation_entity',
       'generation_extra_entity');
 
@@ -373,10 +542,8 @@ export class TeslaStyleSolarPowerCard extends LitElement {
   }
 
   private writeGridIconBubble(extraStyles: string): TemplateResult {
-    const gridEntities = ['-generation_to_grid_entity', 'grid_to_house_entity', '-battery_to_grid_entity', 'grid_to_battery_entity'];
-
     const bubbleData:BubbleData = this.calculateIconBubbleData(
-      gridEntities,
+      this.getGridBubbleEntities(),
       'grid_entity',
       'grid_extra_entity');
 
@@ -387,17 +554,8 @@ export class TeslaStyleSolarPowerCard extends LitElement {
   }
 
   private writeHouseIconBubble(extraStyles: string): TemplateResult {
-
-    let houseEntities:Array<string>;
-    if(this.config.house_without_appliances_values){
-      houseEntities = ['generation_to_house_entity', 'grid_to_house_entity', 'battery_to_house_entity', '-appliance1_consumption_entity','-appliance2_consumption_entity'];
-    } else {
-      houseEntities = ['generation_to_house_entity', 'grid_to_house_entity', 'battery_to_house_entity'];
-    }
-
-
     const bubbleData:BubbleData = this.calculateIconBubbleData(
-      houseEntities,
+      this.getHouseBubbleEntities(),
       'house_entity',
       'house_extra_entity');
 
@@ -408,17 +566,12 @@ export class TeslaStyleSolarPowerCard extends LitElement {
   }
 
   private writeBatteryIconBubble(extraStyles: string): TemplateResult {
-    const batteryEntities = [
-      'generation_to_battery_entity',
-      'grid_to_battery_entity',
-      '-battery_to_house_entity',
-      '-battery_to_grid_entity',
-    ];
     const bubbleData:BubbleData = this.calculateIconBubbleData(
-      batteryEntities,
+      this.getBatteryBubbleEntities(),
       'battery_entity',
       'battery_extra_entity');
 
+    this.setCombinedBatteryExtraValue(bubbleData);
     bubbleData.cssSelector = 'acc_bottom';
     bubbleData.icon = this.config.battery_icon;
 
@@ -600,7 +753,7 @@ export class TeslaStyleSolarPowerCard extends LitElement {
     const teslaCardElement = <HTMLElement>this.shadowRoot.querySelector('#tesla-style-solar-power-card');
     if (teslaCardElement == null) return;
 
-    const houseEntities = ['generation_to_house_entity', 'grid_to_house_entity', 'battery_to_house_entity'];
+    const houseEntities = ['generation_to_house_entity', 'grid_to_house_entity', 'battery_to_house_entity', 'battery2_to_house_entity'];
     let highestEntity: SensorElement | null = null;
     let highestEntityHolder = '';
 
@@ -623,6 +776,7 @@ export class TeslaStyleSolarPowerCard extends LitElement {
         this.colourLineAndCircle('#appliance2_consumption_entity', teslaCardElement, 'warning');
         break;
       case 'battery_to_house_entity':
+      case 'battery2_to_house_entity':
         this.colourBubble('.house_entity', teslaCardElement, 'success');
         this.colourBubble('.appliance1_consumption_entity', teslaCardElement, 'success');
         this.colourBubble('.appliance2_consumption_entity', teslaCardElement, 'success');
@@ -772,12 +926,16 @@ export class TeslaStyleSolarPowerCard extends LitElement {
     #generation_to_house_entity_line,
     #grid_to_house_entity_line,
     #generation_to_battery_entity_line,
+    #generation_to_battery2_entity_line,
     #grid_feed_in_entity_line,
     #generation_to_grid_entity_line,
     #battery_to_grid_entity_line,
+    #battery2_to_grid_entity_line,
     #grid_to_battery_entity_line,
+    #grid_to_battery2_entity_line,
     #appliance1_consumption_entity_line,
-    #appliance2_consumption_entity_line{
+    #appliance2_consumption_entity_line,
+    #battery2_to_house_entity_line{
       stroke:var(--info-color);
       fill:none;
       stroke-width:2;
@@ -804,10 +962,12 @@ export class TeslaStyleSolarPowerCard extends LitElement {
     }
     #generation_to_house_entity_line,
     #generation_to_grid_entity_line,
-    #generation_to_battery_entity_line{
+    #generation_to_battery_entity_line,
+    #generation_to_battery2_entity_line{
       stroke:var(--warning-color);
     }
     #grid_to_battery_entity_circle,
+    #grid_to_battery2_entity_circle,
     #grid_to_house_entity_circle,
     #appliance1_consumption_entity_circle,
     #appliance2_consumption_entity_circle{
@@ -815,15 +975,20 @@ export class TeslaStyleSolarPowerCard extends LitElement {
     }
     #generation_to_house_entity_circle,
     #generation_to_grid_entity_circle,
-    #generation_to_battery_entity_circle{
+    #generation_to_battery_entity_circle,
+    #generation_to_battery2_entity_circle{
       fill:var(--warning-color);
     }
     #battery_to_house_entity_line,
-    #battery_to_grid_entity_line{
+    #battery_to_grid_entity_line,
+    #battery2_to_house_entity_line,
+    #battery2_to_grid_entity_line{
       stroke:var(--success-color);
     }
     #battery_to_house_entity_circle,
-    #battery_to_grid_entity_circle{
+    #battery_to_grid_entity_circle,
+    #battery2_to_house_entity_circle,
+    #battery2_to_grid_entity_circle{
       fill:var(--success-color);
     }
     .battery_extra_entity,

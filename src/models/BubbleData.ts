@@ -18,6 +18,8 @@ export class BubbleData {
     
     public extraUnitOfMeasurement: string | undefined;
 
+    public batteryLevelForIcon: number | undefined;
+
     public noEntitiesWithValueFound = true;
 
 }

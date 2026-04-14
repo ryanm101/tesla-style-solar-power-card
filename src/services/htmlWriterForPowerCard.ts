@@ -41,7 +41,7 @@ export class HtmlWriterForPowerCard {
         style="${'width:' + this.teslaCard.dimensions.bubbleHeight + 'px; height: ' + this.teslaCard.dimensions.bubbleHeight + 'px; border-width: ' + this.teslaCard.dimensions.bubbleBorderWidth + 'px; margin: -' + this.teslaCard.dimensions.bubbleBorderWidth + 'px'}"
         @click="${() => this._handleClick(bubbleData.clickEntityHassState)}"
       >
-        ${bubbleData.extraValue !== null
+        ${bubbleData.extraValue != null
           ? html` <div
               class="acc_text_extra"
               style="font-size:${this.teslaCard.dimensions.fontSize + 'px'};
@@ -71,9 +71,10 @@ export class HtmlWriterForPowerCard {
   }
 
   public writeBatteryBubbleDiv(extraStyles: string="", bubbleData:BubbleData): TemplateResult {
-    if (bubbleData.extraValue !== undefined) {
+    const batteryLevel = bubbleData.batteryLevelForIcon ?? parseFloat(bubbleData.extraValue ?? '');
+    if (!Number.isNaN(batteryLevel) && bubbleData.extraValue !== undefined) {
       if (bubbleData.icon === 'mdi:battery-medium' || bubbleData.icon === 'mdi:battery'){
-        bubbleData.icon = this.getBatteryIcon(parseFloat(bubbleData.extraValue), bubbleData.mainValue);
+        bubbleData.icon = this.getBatteryIcon(batteryLevel, bubbleData.mainValue);
       }
     }
     return this.writeBubbleDiv(extraStyles, bubbleData);
